@@ -1,0 +1,23 @@
+spring:
+  profiles:
+    active: local
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/pick_wish?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+    database-platform: org.hibernate.dialect.MySQLDialect
+server:
+  port: 8091
+
+ai:
+  dashscope:
+    chat-model-name: deepseek-v4.1-flash-1017
+    temperature: 0.7
+
+
