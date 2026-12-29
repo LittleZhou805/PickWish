@@ -34,35 +34,70 @@
 <h2>高考志愿顾问</h2>
 <textarea id="promptInput" placeholder="在这里输入你的问题，例如：我物理类，580分，位次2万"></textarea>
 <br>
-<button onclick="sendChat()">发送</button>
+<button id="sendBtn" onclick="sendChat()">发送</button>
+<button onclick="cancelRequest()">取消</button>
 <div id="result"></div>
 
 <script>
-    async function sendChat() {
-     const prompt = document.getElementById("promptInput").value.trim();
-     if (!prompt) return;
-     try {
-         const res = await fetch("/demo/chat", {
-             method: "POST",
-             headers: {
-                 "Content-Type": "application/json"
-             },
-             body: JSON.stringify({ prompt: prompt })
-         });
-         if (!res.ok) {
-             throw new Error("HTTP " + res.status);
-         }
-         const data = await res.json();
-         if (data.success) {
-             document.getElementById("result").innerText = data.answer;
-         } else {
-             document.getElementById("result").innerText = "出错：" + data.answer;
-         }
-     } catch (err) {
-         document.getElementById("result").innerText = "出错：" + err.message;
-     }
- }
+    let abortController = null;
+    let isLoading = false;
 
+    async function sendChat() {
+        const prompt = document.getElementById("promptInput").value.trim();
+        if (!prompt || isLoading) return;
+
+        abortController = new AbortController();
+        const signal = abortController.signal;
+
+        const sendBtn = document.getElementById("sendBtn");
+        const resultBox = document.getElementById("result");
+
+        isLoading = true;
+        sendBtn.disabled = true;
+        sendBtn.innerText = "回答中...";
+        resultBox.innerText = "";
+
+        try {
+            const res = await fetch("/demo/chat", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ prompt: prompt }),
+                signal: signal
+            });
+
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+            // 解析后端返回的 ChatResp JSON
+            const data = await res.json();
+            if (data.success) {
+                resultBox.innerText = data.answer;
+            } else {
+                resultBox.innerText = "❌ " + data.answer;
+            }
+        } catch (err) {
+            if (err.name === "AbortError") {
+                resultBox.innerText = "✅ 请求已取消";
+            } else {
+                resultBox.innerText = "❌ 出错：" + err.message;
+            }
+        } finally {
+            isLoading = false;
+            sendBtn.disabled = false;
+            sendBtn.innerText = "发送";
+            abortController = null;
+        }
+    }
+
+    function cancelRequest() {
+        if (abortController) {
+            abortController.abort();
+        }
+    }
 </script>
+
+
 </body>
 </html>
